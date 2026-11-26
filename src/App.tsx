@@ -207,6 +207,8 @@ const App = () => {
             ueExtract={ueExtract}
             deadlines={deadlines}
             canEdit={canEditContent(user)}
+            isLoggedIn={user !== null}
+            onLogin={() => setPage("connexion")}
             onChangeExtract={setUeExtract}
             onChangeDeadlines={setDeadlines}
           />

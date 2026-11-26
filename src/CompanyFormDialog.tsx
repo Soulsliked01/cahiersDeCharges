@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
-  Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField,
+  Autocomplete, Button, createFilterOptions, Dialog, DialogActions, DialogContent,
+  DialogTitle, Stack, TextField,
 } from "@mui/material";
 import type { CompanyInput, DirectoryEntry } from "./types";
 
@@ -12,6 +13,13 @@ interface Props {
 }
 
 const empty: CompanyInput = { name: "", keyword: "", phone: "", address: "", email: "" };
+
+// La recherche dans les suggestions porte sur le nom ET le mot clé
+const filter = createFilterOptions<DirectoryEntry>({
+  stringify: (o) => `${o.name} ${o.keyword ?? ""}`,
+});
+
+const optionLabel = (o: DirectoryEntry) => (o.keyword ? `${o.name} - ${o.keyword}` : o.name);
 
 export default function CompanyFormDialog({ open, suggestions, onClose, onConfirm }: Props) {
   const [form, setForm] = useState<CompanyInput>(empty);
@@ -47,22 +55,35 @@ export default function CompanyFormDialog({ open, suggestions, onClose, onConfir
 
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
-      <DialogTitle>Nouvelle entreprise</DialogTitle>
+      <DialogTitle>Nouveau contact</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           {/* Autocomplétion non forcée : on peut taper un nom absent de la liste */}
-          <Autocomplete
+          <Autocomplete<DirectoryEntry, false, false, true>
             freeSolo
-            options={suggestions.map((s) => s.name)}
+            options={suggestions}
+            filterOptions={(opts, state) => filter(opts, state)}
+            getOptionLabel={(o) => (typeof o === "string" ? o : o.name)}
+            getOptionKey={(o) => (typeof o === "string" ? o : `${o.name}|${o.keyword ?? ""}`)}
+            renderOption={(props, o) => {
+              const { key, ...rest } = props;
+              return (
+                <li key={key} {...rest}>
+                  {optionLabel(o)}
+                </li>
+              );
+            }}
             inputValue={form.name}
             onInputChange={(_, value) => setForm((f) => ({ ...f, name: value }))}
             onChange={(_, value) => {
-              if (typeof value !== "string") return;
-              const entry = suggestions.find((s) => s.name === value);
-              // Pré-remplit l'adresse si elle est connue et que le champ est vide
-              if (entry?.address) {
-                setForm((f) => ({ ...f, address: f.address || entry.address! }));
-              }
+              if (!value || typeof value === "string") return;
+              // Pré-remplit le mot clé et l'adresse s'ils sont connus et que les champs sont vides
+              setForm((f) => ({
+                ...f,
+                name: value.name,
+                keyword: f.keyword || value.keyword || "",
+                address: f.address || value.address || "",
+              }));
             }}
             renderInput={(params) => (
               <TextField
@@ -84,8 +105,8 @@ export default function CompanyFormDialog({ open, suggestions, onClose, onConfir
             helperText={addressError ? "L'adresse est obligatoire" : ""}
           />
           <TextField
-            label="Mots clés (optionnel)"
-            helperText="Sépare-les par des virgules : ils serviront de tags pour la recherche"
+            label="Mot clé (optionnel)"
+            helperText="Aide à retrouver l'entreprise dans la recherche (ex. France, Bruxelles)"
             value={form.keyword}
             onChange={set("keyword")}
           />
@@ -107,7 +128,7 @@ export default function CompanyFormDialog({ open, suggestions, onClose, onConfir
       </DialogContent>
       <DialogActions>
         <Button onClick={close}>Annuler</Button>
-        <Button variant="contained" onClick={submit}>Ajouter</Button>
+        <Button variant="contained" onClick={submit}>Créer le contact</Button>
       </DialogActions>
     </Dialog>
   );

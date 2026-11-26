@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Box, Button, IconButton, Paper, TextField, Tooltip, Typography } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
-import DeadlineCalendar from "./DeadLineCalendar";
+import LoginIcon from "@mui/icons-material/Login";
 import { academicYear } from "./academics";
 import type { Deadline } from "./types";
 
@@ -10,6 +10,8 @@ interface Props {
   ueExtract: string;
   deadlines: Deadline[];
   canEdit: boolean;
+  isLoggedIn: boolean;
+  onLogin: () => void;
   onChangeExtract: (text: string) => void;
   onChangeDeadlines: (deadlines: Deadline[]) => void;
 }
@@ -18,7 +20,7 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-BE", { day: "numeric", month: "short", year: "numeric" });
 
 export default function AccueilPage({
-  ueExtract, deadlines, canEdit, onChangeExtract, onChangeDeadlines,
+  ueExtract, deadlines, canEdit, isLoggedIn, onLogin, onChangeExtract, onChangeDeadlines,
 }: Props) {
   const today = new Date();
   const sorted = [...deadlines].sort((a, b) => a.date.localeCompare(b.date));
@@ -91,99 +93,97 @@ export default function AccueilPage({
           ) : (
             <Typography sx={{ whiteSpace: "pre-line" }}>{ueExtract}</Typography>
           )}
+
+          {/* Bouton de connexion, visible seulement si personne n'est connecté */}
+          {!isLoggedIn && (
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
+              <Button
+                variant="contained"
+                size="large"
+                startIcon={<LoginIcon />}
+                onClick={onLogin}
+                sx={{ borderRadius: 8, px: 5, py: 1.2, fontWeight: 700, textTransform: "none", boxShadow: 3 }}
+              >
+                Se connecter
+              </Button>
+            </Box>
+          )}
         </Paper>
 
-        {/* Droite : calendrier + planning */}
-        <Box
-          sx={{
-            width: { xs: "100%", md: 380 },
-            flexShrink: 0,
-            display: "flex",
-            flexDirection: "column",
-            gap: 3,
-          }}
-        >
-          <Paper sx={{ p: 3 }}>
-            <Typography variant="h5" color="primary" gutterBottom>
-              Calendrier
-            </Typography>
-            <DeadlineCalendar deadlines={deadlines} />
-          </Paper>
+        {/* Droite : planning */}
+        <Paper sx={{ width: { xs: "100%", md: 380 }, flexShrink: 0, p: 3 }}>
+          <Typography variant="h5" color="primary" gutterBottom>
+            Planning
+          </Typography>
 
-          <Paper sx={{ p: 3 }}>
-            <Typography variant="h5" color="primary" gutterBottom>
-              Planning
-            </Typography>
-
-            {sorted.length === 0 ? (
-              <Typography color="text.secondary">Aucune échéance pour le moment.</Typography>
-            ) : (
-              sorted.map((d) => {
-                const past = new Date(d.date) < today;
-                return (
-                  <Box
-                    key={d.date + d.label}
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      py: 1,
-                      borderBottom: 1,
-                      borderColor: "divider",
-                      opacity: past ? 0.5 : 1,
-                    }}
-                  >
-                    <Box sx={{ flexGrow: 1 }}>
-                      <Typography sx={{ textDecoration: past ? "line-through" : "none" }}>
-                        {d.label}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {formatDate(d.date)}
-                      </Typography>
-                    </Box>
-                    {canEdit && (
-                      <Tooltip title="Supprimer l'échéance">
-                        <IconButton
-                          size="small"
-                          onClick={() => onChangeDeadlines(deadlines.filter((x) => x !== d))}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    )}
-                  </Box>
-                );
-              })
-            )}
-
-            {/* Ajout d'une échéance : professeur et administratif */}
-            {canEdit && (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 2 }}>
-                <TextField
-                  size="small"
-                  type="date"
-                  label="Date"
-                  value={newDate}
-                  onChange={(e) => setNewDate(e.target.value)}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                />
-                <TextField
-                  size="small"
-                  label="Intitulé de l'échéance"
-                  value={newLabel}
-                  onChange={(e) => setNewLabel(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && addDeadline()}
-                />
-                <Button
-                  variant="outlined"
-                  disabled={!newDate || !newLabel.trim()}
-                  onClick={addDeadline}
+          {sorted.length === 0 ? (
+            <Typography color="text.secondary">Aucune échéance pour le moment.</Typography>
+          ) : (
+            sorted.map((d) => {
+              const past = new Date(d.date) < today;
+              return (
+                <Box
+                  key={d.date + d.label}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    py: 1,
+                    borderBottom: 1,
+                    borderColor: "divider",
+                    opacity: past ? 0.5 : 1,
+                  }}
                 >
-                  Ajouter à l'agenda
-                </Button>
-              </Box>
-            )}
-          </Paper>
-        </Box>
+                  <Box sx={{ flexGrow: 1 }}>
+                    <Typography sx={{ textDecoration: past ? "line-through" : "none" }}>
+                      {d.label}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {formatDate(d.date)}
+                    </Typography>
+                  </Box>
+                  {canEdit && (
+                    <Tooltip title="Supprimer l'échéance">
+                      <IconButton
+                        size="small"
+                        onClick={() => onChangeDeadlines(deadlines.filter((x) => x !== d))}
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </Box>
+              );
+            })
+          )}
+
+          {/* Ajout d'une échéance : professeur et administratif */}
+          {canEdit && (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 2 }}>
+              <TextField
+                size="small"
+                type="date"
+                label="Date"
+                value={newDate}
+                onChange={(e) => setNewDate(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+              <TextField
+                size="small"
+                label="Intitulé de l'échéance"
+                value={newLabel}
+                onChange={(e) => setNewLabel(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && addDeadline()}
+              />
+              <Button
+                variant="outlined"
+                disabled={!newDate || !newLabel.trim()}
+                onClick={addDeadline}
+              >
+                Ajouter à l'agenda
+              </Button>
+            </Box>
+          )}
+        </Paper>
       </Box>
 
       <Typography

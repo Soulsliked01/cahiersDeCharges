@@ -1,5 +1,11 @@
 export type Role = "student" | "teacher" | "admin";
 
+export interface DirectoryEntry {
+  name: string;
+  keyword?: string;
+  address?: string;
+}
+
 export interface User {
   matricule: string;
   firstName: string;

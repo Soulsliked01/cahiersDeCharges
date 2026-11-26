@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Box, Button, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell,
+  Box, Button, IconButton, InputAdornment, Paper, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -12,7 +12,6 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import PlaceIcon from "@mui/icons-material/Place";
 import { MEETING_LABELS, type Company } from "./types";
-import { getTags } from "./tags";
 
 interface Props {
   companies: Company[];
@@ -37,48 +36,27 @@ export default function CompanyTable({
   companies, onAddCompany, onToggle, onDelete, onEditPlace,
 }: Props) {
   const [query, setQuery] = useState("");
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   // Une entreprise est acceptée : toutes les autres sont grisées et ne peuvent plus l'être
   const hasAccepted = companies.some((c) => c.accepted);
 
-  // Tous les tags existants (sans doublon, triés)
-  const allTags = useMemo(
-    () =>
-      [...new Set(companies.flatMap((c) => getTags(c.keyword)))].sort((a, b) =>
-        a.localeCompare(b)
-      ),
-    [companies]
-  );
-
-  // Ignore les tags sélectionnés qui n'existent plus
-  const activeTags = selectedTags.filter((t) => allTags.includes(t));
-
+  // La recherche porte sur le nom et sur le mot clé
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return companies.filter((c) => {
-      const tags = getTags(c.keyword);
-      const matchesText =
-        !q ||
-        c.name.toLowerCase().includes(q) ||
-        tags.some((t) => t.toLowerCase().includes(q));
-      const matchesTags = activeTags.every((t) => tags.includes(t));
-      return matchesText && matchesTags;
-    });
-  }, [companies, query, activeTags]);
-
-  const toggleTagFilter = (tag: string) =>
-    setSelectedTags((s) => (s.includes(tag) ? s.filter((t) => t !== tag) : [...s, tag]));
+    return companies.filter(
+      (c) => !q || c.name.toLowerCase().includes(q) || c.keyword.toLowerCase().includes(q)
+    );
+  }, [companies, query]);
 
   return (
     <Paper sx={{ m: 2, flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <Box sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1.5 }}>
+      <Box sx={{ p: 2, display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center" }}>
         <TextField
           size="small"
-          fullWidth
-          placeholder="Rechercher une entreprise ou un tag…"
+          placeholder="Rechercher une entreprise ou un mot clé…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          sx={{ flex: 1, minWidth: 220 }}
           slotProps={{
             input: {
               startAdornment: (
@@ -97,41 +75,22 @@ export default function CompanyTable({
           }}
         />
 
-        {allTags.length > 0 && (
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, alignItems: "center" }}>
-            {allTags.map((tag) => (
-              <Chip
-                key={tag}
-                label={tag}
-                size="small"
-                color="primary"
-                variant={activeTags.includes(tag) ? "filled" : "outlined"}
-                onClick={() => toggleTagFilter(tag)}
-              />
-            ))}
-            {activeTags.length > 0 && (
-              <Button size="small" onClick={() => setSelectedTags([])}>
-                Effacer les filtres
-              </Button>
-            )}
-          </Box>
-        )}
+        <Button
+          variant="contained"
+          size="large"
+          startIcon={<AddIcon />}
+          onClick={onAddCompany}
+          sx={{ borderRadius: 8, px: 3, fontWeight: 700, textTransform: "none", boxShadow: 3 }}
+        >
+          Initier contact
+        </Button>
       </Box>
 
       <TableContainer sx={{ flex: 1 }}>
         <Table stickyHeader>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ ...headCell, width: "40%" }}>
-                <Box sx={{ display: "flex", alignItems: "center" }}>
-                  Nom Entreprise
-                  <Tooltip title="Ajouter une entreprise">
-                    <IconButton size="small" color="inherit" onClick={onAddCompany} sx={{ ml: 1 }}>
-                      <AddIcon />
-                    </IconButton>
-                  </Tooltip>
-                </Box>
-              </TableCell>
+              <TableCell sx={{ ...headCell, width: "40%" }}>Nom Entreprise</TableCell>
               <TableCell align="center" sx={headCell}>Contact pris</TableCell>
               <TableCell align="center" sx={headCell}>Refusé</TableCell>
               <TableCell align="center" sx={headCell}>Accepté</TableCell>
@@ -143,7 +102,7 @@ export default function CompanyTable({
               <TableRow>
                 <TableCell colSpan={4} align="center" sx={{ color: "text.secondary", py: 4 }}>
                   {companies.length === 0
-                    ? "Aucune entreprise pour le moment."
+                    ? "Aucune entreprise pour le moment. Clique sur « Initier contact »."
                     : "Aucun résultat pour cette recherche."}
                 </TableCell>
               </TableRow>
@@ -152,7 +111,6 @@ export default function CompanyTable({
             {filtered.map((c) => {
               // grisée si refusée, ou si une autre entreprise a été acceptée
               const dimmed = c.refused || (hasAccepted && !c.accepted);
-              const tags = getTags(c.keyword);
 
               return (
                 <TableRow
@@ -180,22 +138,6 @@ export default function CompanyTable({
                         >
                           {c.name}
                         </Box>
-
-                        {/* Tags issus du mot clé : cliquer filtre la liste */}
-                        {tags.length > 0 && (
-                          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 0.5 }}>
-                            {tags.map((tag) => (
-                              <Chip
-                                key={tag}
-                                label={tag}
-                                size="small"
-                                variant={activeTags.includes(tag) ? "filled" : "outlined"}
-                                color={activeTags.includes(tag) ? "primary" : "default"}
-                                onClick={() => toggleTagFilter(tag)}
-                              />
-                            ))}
-                          </Box>
-                        )}
 
                         {/* Lieu de rencontre, modifiable, uniquement pour l'entreprise acceptée */}
                         {c.accepted && (
@@ -273,5 +215,5 @@ export default function CompanyTable({
         </Table>
       </TableContainer>
     </Paper>
-  )
+  );
 }
