@@ -1,3 +1,4 @@
+import { DEMO_STUDENT_MATRICULE, MOCK_STUDENTS, STAFF_USERS } from "./mockdata";
 import type { PageId, Role, User } from "./types";
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -10,7 +11,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 const ROLE_PAGES: Record<Role, PageId[]> = {
   student: ["accueil", "contacts", "stage", "profil"],
   teacher: ["accueil", "dashboard", "utilisateurs", "responsables", "profil"],
-  admin: ["accueil", "utilisateurs", "profil"],
+  admin: ["accueil", "utilisateurs", "responsables", "profil"],
 };
 
 export const canViewPage = (user: User | null, page: PageId): boolean => {
@@ -23,31 +24,10 @@ export const canViewPage = (user: User | null, page: PageId): boolean => {
 export const canEditContent = (user: User | null): boolean =>
   user?.role === "teacher" || user?.role === "admin";
 
-// Utilisateurs factices pour développer sans backend.
-// À supprimer quand l'authentification réelle sera branchée.
+// Utilisateurs utilisés par la page de choix de connexion, pris dans l'Excel
+// (voir mockData.ts). À supprimer quand l'authentification réelle sera branchée.
 export const MOCK_USERS: Record<Role, User> = {
-  student: {
-    matricule: "20260001",
-    firstName: "Camille",
-    lastName: "Dupont",
-    email: "camille.dupont@exemple.be",
-    role: "student",
-    firstLoginDate: "2026-09-21",
-  },
-  teacher: {
-    matricule: "P0042",
-    firstName: "Marc",
-    lastName: "Lambert",
-    email: "marc.lambert@exemple.be",
-    role: "teacher",
-    firstLoginDate: "2025-09-01",
-  },
-  admin: {
-    matricule: "A0007",
-    firstName: "Sophie",
-    lastName: "Martin",
-    email: "sophie.martin@exemple.be",
-    role: "admin",
-    firstLoginDate: "2024-02-12",
-  },
+  student: MOCK_STUDENTS.find((s) => s.user.matricule === DEMO_STUDENT_MATRICULE)!.user,
+  teacher: STAFF_USERS.find((u) => u.role === "teacher")!,
+  admin: STAFF_USERS.find((u) => u.role === "admin")!,
 };

@@ -11,16 +11,17 @@ import SupervisorsPage from "./SupervisorsPage";
 import StudentDetailDialog from "./StudentDetailDialog";
 import CompanyTable from "./CompanyTable";
 import CompanyFormDialog from "./CompanyFormDialog";
-
 import RefusalDialog from "./RefusalDialog";
 import MeetingPlaceDialog from "./meetingPlaceDialog";
-import ConfirmDialog from "./confirmDialog";
 import { KNOWN_COMPANIES } from "./companyDirectory";
 import { canEditContent, canViewPage, MOCK_USERS } from "./auth";
 import { createCompany } from "./company";
 import {
+
+
   DEFAULT_DEADLINES, DEFAULT_UE_EXTRACT, MOCK_STUDENTS, STAFF_USERS,
 } from "./mockdata";
+
 import type {
   AppNotification, Company, CompanyInput, Deadline, DirectoryEntry, MeetingMode,
   PageId, Role, StudentRecord, User,
@@ -48,7 +49,6 @@ const App = () => {
   const [viewingMatricule, setViewingMatricule] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [refusingId, setRefusingId] = useState<number | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [placeDialog, setPlaceDialog] = useState<{ id: number; accepting: boolean } | null>(null);
 
   // Connexion réelle gérée ailleurs : ici, simple point d'entrée par rôle.
@@ -90,6 +90,7 @@ const App = () => {
   const toggle = (id: number, field: Field) => {
     const c = companies.find((x) => x.id === id);
     if (!c) return;
+    if (c.dropped) return; // contact qu'on ne suit plus : rien ne bouge
 
     // Passer à "refusé" : on demande d'abord le motif
     if (field === "refused" && !c.refused) {
@@ -109,6 +110,10 @@ const App = () => {
     });
   };
 
+  // Ne plus suivre un contact (grisé), ou reprendre son suivi
+  const toggleFollow = (id: number) =>
+    updateCompany(id, (c) => ({ ...c, dropped: !c.dropped }));
+
   const confirmRefusal = (reason: string) => {
     if (refusingId === null) return;
     updateCompany(refusingId, (c) => ({ ...c, refused: true, accepted: false, refusalReason: reason }));
@@ -122,12 +127,6 @@ const App = () => {
         : { ...c, meetingMode: mode }
     );
     setPlaceDialog(null);
-  };
-
-  const deleteCompany = () => {
-    if (deletingId === null) return;
-    const id = deletingId;
-    if (myMatricule) updateStudentCompanies(myMatricule, (l) => l.filter((c) => c.id !== id));
   };
 
   // --- Enregistrement du formulaire de stage (étudiant ou personnel) ---
@@ -169,17 +168,16 @@ const App = () => {
 
   const acceptedCompany = companies.find((c) => c.accepted);
   const refusingCompany = companies.find((c) => c.id === refusingId);
-  const deletingCompany = companies.find((c) => c.id === deletingId);
   const placeCompany = companies.find((c) => c.id === placeDialog?.id);
   const viewingRecord = students.find((s) => s.user.matricule === viewingMatricule);
 
-  // Suggestions : entreprises connues + celles déjà saisies, sans doublon
+  // Suggestions : entreprises connues + celles déjà saisies, sans doublon nom + mot clé
+  const suggestionKey = (e: DirectoryEntry) => `${e.name}|${e.keyword ?? ""}`.toLowerCase();
+
   const suggestions: DirectoryEntry[] = [
     ...KNOWN_COMPANIES,
-    ...companies.map((c) => ({ name: c.name, address: c.address })),
-  ].filter(
-    (e, i, all) => all.findIndex((x) => x.name.toLowerCase() === e.name.toLowerCase()) === i
-  );
+    ...companies.map((c) => ({ name: c.name, keyword: c.keyword, address: c.address })),
+  ].filter((e, i, all) => all.findIndex((x) => suggestionKey(x) === suggestionKey(e)) === i);
 
   // Liste des utilisateurs de l'application
   const userRows: UserRow[] = [
@@ -230,7 +228,7 @@ const App = () => {
               companies={companies}
               onAddCompany={() => setShowForm(true)}
               onToggle={toggle}
-              onDelete={setDeletingId}
+              onToggleFollow={toggleFollow}
               onEditPlace={(id) => setPlaceDialog({ id, accepting: false })}
             />
           </>
@@ -259,6 +257,7 @@ const App = () => {
       {/* Fiche étudiant (personnel uniquement) */}
       {isStaff && viewingRecord && (
         <StudentDetailDialog
+          key={viewingRecord.user.matricule}
           record={viewingRecord}
           onSave={(c) => saveStage(viewingRecord.user.matricule, c)}
           onClose={() => setViewingMatricule(null)}
@@ -287,13 +286,6 @@ const App = () => {
           onConfirm={confirmPlace}
         />
       )}
-      <ConfirmDialog
-        open={deletingId !== null}
-        title="Supprimer l'entreprise ?"
-        message={`« ${deletingCompany?.name ?? ""} » sera supprimée définitivement. Cette action est irréversible.`}
-        onClose={() => setDeletingId(null)}
-        onConfirm={deleteCompany}
-      />
     </ThemeProvider>
   );
 };

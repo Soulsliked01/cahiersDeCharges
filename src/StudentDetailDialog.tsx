@@ -15,6 +15,7 @@ interface Props {
 }
 
 function StatusChip({ c }: { c: Company }) {
+  if (c.dropped) return <Chip size="small" variant="outlined" label="Suivi arrêté" />;
   if (c.accepted) return <Chip size="small" color="success" label="Accepté" />;
   if (c.refused) return <Chip size="small" color="error" label="Refusé" />;
   if (c.contacted) return <Chip size="small" color="primary" variant="outlined" label="Contact pris" />;
@@ -92,7 +93,7 @@ export default function StudentDetailDialog({ record, onSave, onClose }: Props) 
           ) : (
             <Stack spacing={2}>
               {companies.map((c) => (
-                <Paper key={c.id} variant="outlined" sx={{ p: 2 }}>
+                <Paper key={c.id} variant="outlined" sx={{ p: 2, opacity: c.dropped ? 0.6 : 1 }}>
                   <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, mb: 1 }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                       {c.name}

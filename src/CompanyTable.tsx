@@ -8,16 +8,17 @@ import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import SearchIcon from "@mui/icons-material/Search";
-import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import PlaceIcon from "@mui/icons-material/Place";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { MEETING_LABELS, type Company } from "./types";
 
 interface Props {
   companies: Company[];
   onAddCompany: () => void;
   onToggle: (id: number, field: "contacted" | "refused" | "accepted") => void;
-  onDelete: (companyId: number) => void;
+  onToggleFollow: (companyId: number) => void;
   onEditPlace: (companyId: number) => void;
 }
 
@@ -33,11 +34,11 @@ const headCell = {
 } as const;
 
 export default function CompanyTable({
-  companies, onAddCompany, onToggle, onDelete, onEditPlace,
+  companies, onAddCompany, onToggle, onToggleFollow, onEditPlace,
 }: Props) {
   const [query, setQuery] = useState("");
 
-  // Une entreprise est acceptée : toutes les autres sont grisées et ne peuvent plus l'être
+  // Une entreprise est acceptée : les autres ne peuvent plus l'être
   const hasAccepted = companies.some((c) => c.accepted);
 
   // La recherche porte sur le nom et sur le mot clé
@@ -109,8 +110,8 @@ export default function CompanyTable({
             )}
 
             {filtered.map((c) => {
-              // grisée si refusée, ou si une autre entreprise a été acceptée
-              const dimmed = c.refused || (hasAccepted && !c.accepted);
+              // grisée si refusée, si on ne la suit plus, ou si une autre entreprise a été acceptée
+              const dimmed = c.refused || c.dropped || (hasAccepted && !c.accepted);
 
               return (
                 <TableRow
@@ -139,6 +140,12 @@ export default function CompanyTable({
                           {c.name}
                         </Box>
 
+                        {c.dropped && (
+                          <Typography variant="body2" color="text.secondary">
+                            Suivi arrêté
+                          </Typography>
+                        )}
+
                         {/* Lieu de rencontre, modifiable, uniquement pour l'entreprise acceptée */}
                         {c.accepted && (
                           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5, color: "text.secondary" }}>
@@ -155,27 +162,47 @@ export default function CompanyTable({
                         )}
                       </Box>
 
-                      <Tooltip title="Supprimer">
-                        <IconButton size="small" onClick={() => onDelete(c.id)}>
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
+                      <Tooltip
+                        title={
+                          c.dropped
+                            ? "Reprendre le suivi"
+                            : c.accepted
+                            ? "Retire d'abord l'acceptation"
+                            : "Ne plus suivre ce contact"
+                        }
+                      >
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={c.accepted}
+                            onClick={() => onToggleFollow(c.id)}
+                          >
+                            {c.dropped ? (
+                              <VisibilityIcon fontSize="small" />
+                            ) : (
+                              <VisibilityOffIcon fontSize="small" />
+                            )}
+                          </IconButton>
+                        </span>
                       </Tooltip>
                     </Box>
                   </TableCell>
 
                   <TableCell align="center">
                     <Tooltip title={c.contacted ? "Contact pris" : "Pas encore de contact"}>
-                      <IconButton onClick={() => onToggle(c.id, "contacted")}>
-                        <Box
-                          sx={{
-                            width: 18,
-                            height: 18,
-                            borderRadius: "50%",
-                            bgcolor: c.contacted ? "success.main" : "grey.400",
-                            transition: "background-color 0.2s",
-                          }}
-                        />
-                      </IconButton>
+                      <span>
+                        <IconButton disabled={c.dropped} onClick={() => onToggle(c.id, "contacted")}>
+                          <Box
+                            sx={{
+                              width: 18,
+                              height: 18,
+                              borderRadius: "50%",
+                              bgcolor: c.contacted ? "success.main" : "grey.400",
+                              transition: "background-color 0.2s",
+                            }}
+                          />
+                        </IconButton>
+                      </span>
                     </Tooltip>
                   </TableCell>
 
@@ -187,7 +214,7 @@ export default function CompanyTable({
                           color="error"
                           variant={c.refused ? "contained" : "outlined"}
                           startIcon={<CloseIcon />}
-                          disabled={c.accepted}
+                          disabled={c.accepted || c.dropped}
                           onClick={() => onToggle(c.id, "refused")}
                         >
                           Refusé
@@ -202,7 +229,7 @@ export default function CompanyTable({
                       color="success"
                       variant={c.accepted ? "contained" : "outlined"}
                       startIcon={<CheckIcon />}
-                      disabled={c.refused || (hasAccepted && !c.accepted)}
+                      disabled={c.refused || c.dropped || (hasAccepted && !c.accepted)}
                       onClick={() => onToggle(c.id, "accepted")}
                     >
                       Accepté

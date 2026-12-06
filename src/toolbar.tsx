@@ -49,6 +49,11 @@ export default function ResponsiveAppBar({
   const visiblePages = pages.filter((p) => canViewPage(user, p.id));
   const unread = notifications.filter((n) => !n.read).length;
 
+  // Les notifications non lues apparaissent en haut de la liste
+  const sortedNotifs = [...notifications].sort(
+    (a, b) => Number(a.read) - Number(b.read) || b.id - a.id
+  );
+
   const go = (id: PageId) => {
     onNavigate(id);
     setAnchorNav(null);
@@ -133,14 +138,14 @@ export default function ResponsiveAppBar({
                 open={Boolean(anchorNotif)}
                 onClose={() => setAnchorNotif(null)}
               >
-                {notifications.length === 0
+                {sortedNotifs.length === 0
                   ? [
                       <MenuItem key="none" disabled>
                         Aucune notification
                       </MenuItem>,
                     ]
                   : [
-                      ...notifications.map((n) => (
+                      ...sortedNotifs.map((n) => (
                         <MenuItem
                           key={n.id}
                           sx={{ whiteSpace: "normal", maxWidth: 340 }}

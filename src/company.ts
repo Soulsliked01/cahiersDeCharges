@@ -22,5 +22,6 @@ export function createCompany(data: CompanyInput, id: number = Date.now()): Comp
     supervisorLastName: "",
     supervisorEmail: "",
     supervisorPhone: "",
+    dropped: false
   };
 }

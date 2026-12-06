@@ -37,6 +37,7 @@ export interface Company {
   refusalReason: string;
   accepted: boolean;
   meetingMode: MeetingMode; // lieu de rencontre avec l'entreprise
+  dropped: boolean; // contact qu'on ne suit plus (grisé, réversible)
 
   // Informations de stage (utilisées quand l'entreprise est acceptée)
   subject: string;
@@ -90,3 +91,4 @@ export interface AppNotification {
   date: string; // AAAA-MM-JJ
   read: boolean;
 }
+
