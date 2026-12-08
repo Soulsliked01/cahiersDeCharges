@@ -18,7 +18,11 @@ type TextKey =
 
 const isEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
 const PHONE_RULE = "Au moins un téléphone (entreprise ou responsable) est obligatoire";
-const dateProps = { inputLabel: { shrink: true } };
+
+// Champs compacts pour tenir sur un seul écran
+const field = { size: "small", fullWidth: true } as const;
+const dateField = { ...field, type: "date", slotProps: { inputLabel: { shrink: true } } } as const;
+const twoCols = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 } as const;
 
 export function StageForm({ company, onSave }: { company: Company; onSave: (c: Company) => void }) {
   const [draft, setDraft] = useState<Company>(company);
@@ -56,170 +60,203 @@ export function StageForm({ company, onSave }: { company: Company; onSave: (c: C
     setSaved(true);
   };
 
-  const twoCols = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 };
-
   return (
-    <Box sx={{ flex: 1, overflow: "auto", p: 3, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-      {/* Entreprise */}
-      <Paper sx={{ p: 3, maxWidth: 700, width: "100%" }}>
-        <Typography variant="h5" color="primary" gutterBottom>Mon stage : entreprise</Typography>
-        <Stack spacing={2}>
-          <TextField
-            required
-            label="Nom commercial"
-            value={draft.name}
-            onChange={text("name")}
-            error={show(errors.name)}
-            helperText={show(errors.name) ? "Le nom commercial est obligatoire" : ""}
-          />
-          <TextField
-            required
-            label="Adresse"
-            value={draft.address}
-            onChange={text("address")}
-            error={show(errors.address)}
-            helperText={show(errors.address) ? "L'adresse est obligatoire" : ""}
-          />
-          <Box sx={twoCols}>
-            <TextField
-              label="Téléphone de l'entreprise"
-              type="tel"
-              value={draft.phone}
-              onChange={text("phone")}
-              error={show(errors.phones)}
-              helperText={show(errors.phones) ? PHONE_RULE : ""}
-            />
-            <TextField
-              label="Téléphone d'urgence (optionnel)"
-              type="tel"
-              value={draft.emergencyPhone}
-              onChange={text("emergencyPhone")}
-            />
-          </Box>
-          <TextField
-            label="Mail de l'entreprise (optionnel)"
-            type="email"
-            value={draft.email}
-            onChange={text("email")}
-            error={show(errors.email)}
-            helperText={show(errors.email) ? "Adresse mail invalide" : ""}
-          />
-
-          <Box>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              Lieu de rencontre avec l'entreprise
-            </Typography>
-            <ToggleButtonGroup
-              exclusive
-              size="small"
-              color="primary"
-              value={draft.meetingMode || null}
-              onChange={(_, v) => set("meetingMode", v ?? "")}
-            >
-              <ToggleButton value="onsite">{MEETING_LABELS.onsite}</ToggleButton>
-              <ToggleButton value="remote">{MEETING_LABELS.remote}</ToggleButton>
-            </ToggleButtonGroup>
-          </Box>
-        </Stack>
-      </Paper>
-
-      {/* Stage */}
-      <Paper sx={{ p: 3, maxWidth: 700, width: "100%" }}>
-        <Typography variant="h6" gutterBottom>Informations du stage</Typography>
-        <Stack spacing={2}>
-          <TextField
-            multiline
-            minRows={2}
-            label="Sujet du stage"
-            value={draft.subject}
-            onChange={text("subject")}
-          />
-          <Box sx={twoCols}>
-            <TextField
-              type="date"
-              label="Signature de la convention"
-              value={draft.conventionDate}
-              onChange={text("conventionDate")}
-              slotProps={dateProps}
-            />
-            <TextField
-              type="date"
-              label="Début du stage"
-              value={draft.startDate}
-              onChange={text("startDate")}
-              slotProps={dateProps}
-            />
-          </Box>
-          <Box>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              Le stage a lieu pendant les horaires de travail ?
-            </Typography>
-            <ToggleButtonGroup
-              exclusive
-              size="small"
-              color="primary"
-              value={draft.duringWorkHours || null}
-              onChange={(_, v) => set("duringWorkHours", v ?? "")}
-            >
-              <ToggleButton value="yes">Oui</ToggleButton>
-              <ToggleButton value="no">Non</ToggleButton>
-            </ToggleButtonGroup>
-          </Box>
-        </Stack>
-      </Paper>
-
-      {/* Responsable */}
-      <Paper sx={{ p: 3, maxWidth: 700, width: "100%" }}>
-        <Typography variant="h6" gutterBottom>Responsable de stage</Typography>
-        <Stack spacing={2}>
-          <Box sx={twoCols}>
-            <TextField
-              required
-              label="Nom"
-              value={draft.supervisorLastName}
-              onChange={text("supervisorLastName")}
-              error={show(errors.supLast)}
-              helperText={show(errors.supLast) ? "Le nom est obligatoire" : ""}
-            />
-            <TextField
-              required
-              label="Prénom"
-              value={draft.supervisorFirstName}
-              onChange={text("supervisorFirstName")}
-              error={show(errors.supFirst)}
-              helperText={show(errors.supFirst) ? "Le prénom est obligatoire" : ""}
-            />
-          </Box>
-          <TextField
-            required
-            label="Mail"
-            type="email"
-            value={draft.supervisorEmail}
-            onChange={text("supervisorEmail")}
-            error={show(errors.supEmail)}
-            helperText={show(errors.supEmail) ? "Un mail valide est obligatoire" : ""}
-          />
-          <TextField
-            label="Téléphone (optionnel si l'entreprise en a un)"
-            type="tel"
-            value={draft.supervisorPhone}
-            onChange={text("supervisorPhone")}
-            error={show(errors.phones)}
-            helperText={show(errors.phones) ? PHONE_RULE : ""}
-          />
-        </Stack>
-      </Paper>
-
-      <Box sx={{ maxWidth: 700, width: "100%", display: "flex", alignItems: "center", gap: 2, pb: 2 }}>
-        <Button variant="contained" startIcon={<SaveIcon />} disabled={!dirty} onClick={save}>
-          Enregistrer
-        </Button>
-        {saved && !dirty && (
-          <Typography color="success.main">Modifications enregistrées</Typography>
-        )}
+    <Box
+      sx={{
+        flex: 1,
+        minHeight: 0,
+        overflow: "auto", // filet de sécurité sur un très petit écran
+        p: 2,
+        width: "100%",
+        maxWidth: 1200,
+        mx: "auto",
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+      }}
+    >
+      {/* En-tête : titre + enregistrement */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+        <Typography variant="h5" color="primary" sx={{ flexGrow: 1 }}>
+          Mon stage
+        </Typography>
+        {saved && !dirty && <Typography color="success.main">Modifications enregistrées</Typography>}
         {showErrors && hasError && (
           <Typography color="error">Corrige les champs en rouge pour enregistrer.</Typography>
         )}
+        <Button variant="contained" startIcon={<SaveIcon />} disabled={!dirty} onClick={save}>
+          Enregistrer
+        </Button>
+      </Box>
+
+      {/* Deux colonnes : entreprise à gauche, stage et responsable à droite */}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+          gap: 2,
+          alignItems: "start",
+        }}
+      >
+        {/* --- Gauche : entreprise --- */}
+        <Paper sx={{ p: 2.5 }}>
+          <Typography variant="h6" gutterBottom>Entreprise</Typography>
+          <Stack spacing={1.5}>
+            <TextField
+              {...field}
+              required
+              label="Nom commercial"
+              value={draft.name}
+              onChange={text("name")}
+              error={show(errors.name)}
+              helperText={show(errors.name) ? "Le nom commercial est obligatoire" : ""}
+            />
+            <TextField
+              {...field}
+              required
+              label="Adresse"
+              value={draft.address}
+              onChange={text("address")}
+              error={show(errors.address)}
+              helperText={show(errors.address) ? "L'adresse est obligatoire" : ""}
+            />
+            <Box sx={twoCols}>
+              <TextField
+                {...field}
+                label="Téléphone"
+                type="tel"
+                value={draft.phone}
+                onChange={text("phone")}
+                error={show(errors.phones)}
+                helperText={show(errors.phones) ? PHONE_RULE : ""}
+              />
+              <TextField
+                {...field}
+                label="Tél. d'urgence (optionnel)"
+                type="tel"
+                value={draft.emergencyPhone}
+                onChange={text("emergencyPhone")}
+              />
+            </Box>
+            <TextField
+              {...field}
+              label="Mail (optionnel)"
+              type="email"
+              value={draft.email}
+              onChange={text("email")}
+              error={show(errors.email)}
+              helperText={show(errors.email) ? "Adresse mail invalide" : ""}
+            />
+            <Box>
+              <Typography variant="body2" color="text.secondary" gutterBottom>
+                Lieu de rencontre avec l'entreprise
+              </Typography>
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                color="primary"
+                value={draft.meetingMode || null}
+                onChange={(_, v) => set("meetingMode", v ?? "")}
+              >
+                <ToggleButton value="onsite">{MEETING_LABELS.onsite}</ToggleButton>
+                <ToggleButton value="remote">{MEETING_LABELS.remote}</ToggleButton>
+              </ToggleButtonGroup>
+            </Box>
+          </Stack>
+        </Paper>
+
+        {/* --- Droite : stage puis responsable --- */}
+        <Stack spacing={2}>
+          <Paper sx={{ p: 2.5 }}>
+            <Typography variant="h6" gutterBottom>Sujet et dates</Typography>
+            <Stack spacing={1.5}>
+              <TextField
+                {...field}
+                multiline
+                minRows={2}
+                label="Sujet du stage"
+                value={draft.subject}
+                onChange={text("subject")}
+              />
+              <Box sx={twoCols}>
+                <TextField
+                  {...dateField}
+                  label="Signature convention"
+                  value={draft.conventionDate}
+                  onChange={text("conventionDate")}
+                />
+                <TextField
+                  {...dateField}
+                  label="Début du stage"
+                  value={draft.startDate}
+                  onChange={text("startDate")}
+                />
+              </Box>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+                <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
+                  Stage pendant les horaires de travail ?
+                </Typography>
+                <ToggleButtonGroup
+                  exclusive
+                  size="small"
+                  color="primary"
+                  value={draft.duringWorkHours || null}
+                  onChange={(_, v) => set("duringWorkHours", v ?? "")}
+                >
+                  <ToggleButton value="yes">Oui</ToggleButton>
+                  <ToggleButton value="no">Non</ToggleButton>
+                </ToggleButtonGroup>
+              </Box>
+            </Stack>
+          </Paper>
+
+          <Paper sx={{ p: 2.5 }}>
+            <Typography variant="h6" gutterBottom>Responsable de stage</Typography>
+            <Stack spacing={1.5}>
+              <Box sx={twoCols}>
+                <TextField
+                  {...field}
+                  required
+                  label="Nom"
+                  value={draft.supervisorLastName}
+                  onChange={text("supervisorLastName")}
+                  error={show(errors.supLast)}
+                  helperText={show(errors.supLast) ? "Obligatoire" : ""}
+                />
+                <TextField
+                  {...field}
+                  required
+                  label="Prénom"
+                  value={draft.supervisorFirstName}
+                  onChange={text("supervisorFirstName")}
+                  error={show(errors.supFirst)}
+                  helperText={show(errors.supFirst) ? "Obligatoire" : ""}
+                />
+              </Box>
+              <Box sx={twoCols}>
+                <TextField
+                  {...field}
+                  required
+                  label="Mail"
+                  type="email"
+                  value={draft.supervisorEmail}
+                  onChange={text("supervisorEmail")}
+                  error={show(errors.supEmail)}
+                  helperText={show(errors.supEmail) ? "Mail valide obligatoire" : ""}
+                />
+                <TextField
+                  {...field}
+                  label="Tél. (si l'entreprise n'en a pas)"
+                  type="tel"
+                  value={draft.supervisorPhone}
+                  onChange={text("supervisorPhone")}
+                  error={show(errors.phones)}
+                  helperText={show(errors.phones) ? PHONE_RULE : ""}
+                />
+              </Box>
+            </Stack>
+          </Paper>
+        </Stack>
       </Box>
     </Box>
   );

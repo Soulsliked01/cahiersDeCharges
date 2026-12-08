@@ -17,11 +17,8 @@ import { KNOWN_COMPANIES } from "./companyDirectory";
 import { canEditContent, canViewPage, MOCK_USERS } from "./auth";
 import { createCompany } from "./company";
 import {
-
-
   DEFAULT_DEADLINES, DEFAULT_UE_EXTRACT, MOCK_STUDENTS, STAFF_USERS,
 } from "./mockdata";
-
 import type {
   AppNotification, Company, CompanyInput, Deadline, DirectoryEntry, MeetingMode,
   PageId, Role, StudentRecord, User,
@@ -188,70 +185,93 @@ const App = () => {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Box sx={{ height: "100vh", display: "flex", flexDirection: "column" }}>
-        <ResponsiveAppBar
-          activePage={current}
-          user={user}
-          notifications={notifications}
-          onNavigate={setPage}
-          onLogin={() => setPage("connexion")}
-          onLogout={logout}
-          onOpenNotification={openNotification}
-          onReadAllNotifications={readAllNotifications}
-        />
 
-        {current === "accueil" && (
-          <AccueilPage
-            ueExtract={ueExtract}
-            deadlines={deadlines}
-            canEdit={canEditContent(user)}
-            isLoggedIn={user !== null}
+      {/* Fenêtre : fond gris, le cadre 16/9 est centré dedans */}
+      <Box
+        sx={{
+          width: "100vw",
+          height: "100vh",
+          bgcolor: "grey.300",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        {/* Cadre 16/9 : le plus grand possible dans la fenêtre */}
+        <Box
+          sx={{
+            aspectRatio: "16 / 9",
+            width: "min(100vw, calc(100vh * 16 / 9))",
+            bgcolor: "background.default",
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+          }}
+        >
+          <ResponsiveAppBar
+            activePage={current}
+            user={user}
+            notifications={notifications}
+            onNavigate={setPage}
             onLogin={() => setPage("connexion")}
-            onChangeExtract={setUeExtract}
-            onChangeDeadlines={setDeadlines}
+            onLogout={logout}
+            onOpenNotification={openNotification}
+            onReadAllNotifications={readAllNotifications}
           />
-        )}
 
-        {current === "connexion" && <LoginPage onSelect={login} />}
-
-        {current === "profil" && user && <ProfilePage user={user} onLogout={logout} />}
-
-        {/* --- Étudiant --- */}
-        {current === "contacts" && (
-          <>
-            <Box sx={{ px: 2, py: 1, borderBottom: 1, borderColor: "divider" }}>
-              <Typography variant="h6" color="primary">
-                Contacts
-              </Typography>
-            </Box>
-            <CompanyTable
-              companies={companies}
-              onAddCompany={() => setShowForm(true)}
-              onToggle={toggle}
-              onToggleFollow={toggleFollow}
-              onEditPlace={(id) => setPlaceDialog({ id, accepting: false })}
+          {current === "accueil" && (
+            <AccueilPage
+              ueExtract={ueExtract}
+              deadlines={deadlines}
+              canEdit={canEditContent(user)}
+              isLoggedIn={user !== null}
+              onLogin={() => setPage("connexion")}
+              onChangeExtract={setUeExtract}
+              onChangeDeadlines={setDeadlines}
             />
-          </>
-        )}
+          )}
 
-        {current === "stage" && user && (
-          <StagePage
-            company={acceptedCompany}
-            onSave={(c) => saveStage(user.matricule, c)}
-            onGoContacts={() => setPage("contacts")}
-          />
-        )}
+          {current === "connexion" && <LoginPage onSelect={login} />}
 
-        {/* --- Professeur / administratif --- */}
-        {current === "dashboard" && (
-          <DashboardPage students={students} onOpenStudent={setViewingMatricule} />
-        )}
+          {current === "profil" && user && <ProfilePage user={user} onLogout={logout} />}
 
-        {current === "utilisateurs" && (
-          <UsersPage rows={userRows} onOpenStudent={setViewingMatricule} />
-        )}
+          {/* --- Étudiant --- */}
+          {current === "contacts" && (
+            <>
+              <Box sx={{ px: 2, py: 1, borderBottom: 1, borderColor: "divider" }}>
+                <Typography variant="h6" color="primary">
+                  Contacts
+                </Typography>
+              </Box>
+              <CompanyTable
+                companies={companies}
+                onAddCompany={() => setShowForm(true)}
+                onToggle={toggle}
+                onToggleFollow={toggleFollow}
+                onEditPlace={(id) => setPlaceDialog({ id, accepting: false })}
+              />
+            </>
+          )}
 
-        {current === "responsables" && <SupervisorsPage students={students} />}
+          {current === "stage" && user && (
+            <StagePage
+              company={acceptedCompany}
+              onSave={(c) => saveStage(user.matricule, c)}
+              onGoContacts={() => setPage("contacts")}
+            />
+          )}
+
+          {/* --- Professeur / administratif --- */}
+          {current === "dashboard" && (
+            <DashboardPage students={students} onOpenStudent={setViewingMatricule} />
+          )}
+
+          {current === "utilisateurs" && (
+            <UsersPage rows={userRows} onOpenStudent={setViewingMatricule} />
+          )}
+
+          {current === "responsables" && <SupervisorsPage students={students} />}
+        </Box>
       </Box>
 
       {/* Fiche étudiant (personnel uniquement) */}
