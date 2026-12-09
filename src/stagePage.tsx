@@ -105,7 +105,7 @@ export function StageForm({ company, onSave }: { company: Company; onSave: (c: C
             <TextField
               {...field}
               required
-              label="Nom commercial"
+              label="Donnez le nom de la société tel qu'il figure sur votre convention ou sur votre contrat"
               value={draft.name}
               onChange={text("name")}
               error={show(errors.name)}
@@ -132,7 +132,7 @@ export function StageForm({ company, onSave }: { company: Company; onSave: (c: C
               />
               <TextField
                 {...field}
-                label="Tél. d'urgence (optionnel)"
+                label="Introduisez le numéro de téléphone auquel on peut joindre la société en cas de problème"
                 type="tel"
                 value={draft.emergencyPhone}
                 onChange={text("emergencyPhone")}
@@ -174,7 +174,7 @@ export function StageForm({ company, onSave }: { company: Company; onSave: (c: C
                 {...field}
                 multiline
                 minRows={2}
-                label="Sujet du stage"
+                label="Introduisez le sujet de stage. Si non connu, vous viendrez l'ajouter après votre stage."
                 value={draft.subject}
                 onChange={text("subject")}
               />
@@ -194,7 +194,8 @@ export function StageForm({ company, onSave }: { company: Company; onSave: (c: C
               </Box>
               <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
                 <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
-                  Stage pendant les horaires de travail ?
+                  S'il s'agit d'un stage d'observation, confirmez que votre stage a lieu en semaine, aux heures de 
+bureau.
                 </Typography>
                 <ToggleButtonGroup
                   exclusive
@@ -207,17 +208,31 @@ export function StageForm({ company, onSave }: { company: Company; onSave: (c: C
                   <ToggleButton value="no">Non</ToggleButton>
                 </ToggleButtonGroup>
               </Box>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+                <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
+                  A votre avis, êtes-vous le seul étudiant en stage d'observation dans cette société ?
+                </Typography>
+                <ToggleButtonGroup
+                  exclusive
+                  size="small"
+                  color="primary"
+                  onChange={(_, v) => set("duringWorkHours", v ?? "")}
+                >
+                  <ToggleButton value="yes">Oui</ToggleButton>
+                  <ToggleButton value="no">Non</ToggleButton>
+                </ToggleButtonGroup>
+              </Box>
             </Stack>
           </Paper>
 
           <Paper sx={{ p: 2.5 }}>
             <Typography variant="h6" gutterBottom>Responsable de stage</Typography>
             <Stack spacing={1.5}>
-              <Box sx={twoCols}>
+              <Box >
                 <TextField
                   {...field}
                   required
-                  label="Nom"
+                  label="Introduisez nom de la personne responsable pour le stage/ travail étudiant/ ancien stage"
                   value={draft.supervisorLastName}
                   onChange={text("supervisorLastName")}
                   error={show(errors.supLast)}
@@ -226,7 +241,7 @@ export function StageForm({ company, onSave }: { company: Company; onSave: (c: C
                 <TextField
                   {...field}
                   required
-                  label="Prénom"
+                  label="Introduisez prénom de la personne responsable pour le stage/ travail étudiant/ ancien stage"
                   value={draft.supervisorFirstName}
                   onChange={text("supervisorFirstName")}
                   error={show(errors.supFirst)}
@@ -237,7 +252,7 @@ export function StageForm({ company, onSave }: { company: Company; onSave: (c: C
                 <TextField
                   {...field}
                   required
-                  label="Mail"
+                  label="Introduisez l'email de la personne responsable"
                   type="email"
                   value={draft.supervisorEmail}
                   onChange={text("supervisorEmail")}
@@ -246,7 +261,7 @@ export function StageForm({ company, onSave }: { company: Company; onSave: (c: C
                 />
                 <TextField
                   {...field}
-                  label="Tél. (si l'entreprise n'en a pas)"
+                  label="Introduisez le téléphone de la personne responsable"
                   type="tel"
                   value={draft.supervisorPhone}
                   onChange={text("supervisorPhone")}

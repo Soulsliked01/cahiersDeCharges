@@ -38,7 +38,7 @@ export default function MeetingPlaceDialog({
       <DialogActions>
         <Button onClick={onClose}>Annuler</Button>
         <Button variant="contained" color="success" disabled={mode === ""} onClick={submit}>
-          {accepting ? "Confirmer l'acceptation" : "Enregistrer"}
+          {accepting ? "Confirmer le lieu de rencontre" : "Enregistrer"}
         </Button>
       </DialogActions>
     </Dialog>
